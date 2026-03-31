@@ -6,9 +6,7 @@
  * - WebSocket server for real-time device status updates
  * - Modular integration system (each vendor is a plugin)
  * - JWT auth with role-based access control
- *
- * In production, this would be deployed to a cloud service (Railway, Render, Fly.io)
- * and would maintain persistent connections to each vendor's API.
+ * - OAuth2 callback routes for cloud integrations
  */
 
 require('dotenv').config();
@@ -18,6 +16,12 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { WebSocketServer } = require('ws');
 const http = require('http');
+
+// Integration modules
+const LutronCaseta = require('./integrations/lutron');
+const SonosIntegration = require('./integrations/sonos');
+const RingIntegration = require('./integrations/ring');
+const GoogleNestIntegration = require('./integrations/google-nest');
 
 const app = express();
 const server = http.createServer(app);
@@ -40,13 +44,10 @@ const users = [
     id: '1',
     username: 'admin',
     passwordHash: bcrypt.hashSync('admin123', 10),
-    role: 'owner',    // owner | admin | member | guest
+    role: 'owner',
     name: 'Andrew',
   },
 ];
-
-// Device state cache (populated by integrations)
-const deviceState = new Map();
 
 // ============================================
 // AUTH MIDDLEWARE
@@ -102,35 +103,8 @@ app.post('/api/auth/refresh', authenticate, (req, res) => {
 });
 
 // ============================================
-// INTEGRATION PLUGIN SYSTEM
+// INTEGRATION REGISTRY
 // ============================================
-
-/**
- * Each integration implements this interface:
- *
- * {
- *   id: string,
- *   name: string,
- *   initialize: async (config) => void,
- *   getDevices: async () => Device[],
- *   getDeviceState: async (deviceId) => DeviceState,
- *   executeCommand: async (deviceId, command, params) => Result,
- *   subscribe: (callback) => unsubscribe,  // real-time updates
- *   disconnect: async () => void,
- * }
- *
- * Device = {
- *   id: string,
- *   integrationId: string,
- *   name: string,
- *   type: 'camera' | 'light' | 'speaker' | 'tv' | 'thermostat' | 'alarm' | 'baby_monitor' | 'network' | 'other',
- *   room: string,
- *   online: boolean,
- *   capabilities: string[],  // e.g. ['on_off', 'brightness', 'color', 'stream']
- *   state: object,           // device-specific state
- * }
- */
-
 class IntegrationRegistry {
   constructor() {
     this.integrations = new Map();
@@ -139,7 +113,7 @@ class IntegrationRegistry {
 
   register(integration) {
     this.integrations.set(integration.id, integration);
-    console.log(`[Integration] Registered: ${integration.name}`);
+    console.log(`[Registry] Registered: ${integration.name}`);
   }
 
   async initialize(integrationId, config) {
@@ -147,10 +121,22 @@ class IntegrationRegistry {
     if (!integration) throw new Error(`Integration not found: ${integrationId}`);
 
     await integration.initialize(config);
+
+    // Subscribe to real-time device updates
+    if (integration.subscribe) {
+      integration.subscribe(({ deviceId, state }) => {
+        const device = this.devices.get(deviceId);
+        if (device) {
+          device.state = { ...device.state, ...state };
+          broadcastDeviceUpdate(deviceId, device.state);
+        }
+      });
+    }
+
     const devices = await integration.getDevices();
     devices.forEach(d => this.devices.set(d.id, { ...d, integrationId }));
 
-    console.log(`[Integration] ${integration.name}: ${devices.length} devices loaded`);
+    console.log(`[Registry] ${integration.name}: ${devices.length} devices loaded`);
     return devices;
   }
 
@@ -173,227 +159,228 @@ class IntegrationRegistry {
     const integration = this.integrations.get(device.integrationId);
     const result = await integration.executeCommand(deviceId, command, params);
 
-    // Update local cache
     if (result.state) {
       device.state = { ...device.state, ...result.state };
     }
 
     return result;
   }
+
+  getIntegrationStatus() {
+    return Array.from(this.integrations.values()).map(i => ({
+      id: i.id,
+      name: i.name,
+      connected: i.connected || false,
+      deviceCount: this.getDevicesByIntegration(i.id).length,
+    }));
+  }
 }
 
 const registry = new IntegrationRegistry();
 
-// ============================================
-// EXAMPLE INTEGRATION: Ring Cameras
-// ============================================
-// NOTE: In production, this would use the Ring API (unofficial)
-// or Home Assistant's Ring integration as a bridge
-
-const ringIntegration = {
-  id: 'ring',
-  name: 'Ring',
-  config: null,
-
-  async initialize(config) {
-    this.config = config;
-    // In production: authenticate with Ring API
-    // const ringApi = new RingApi({ refreshToken: config.refreshToken });
-  },
-
-  async getDevices() {
-    // In production: return ringApi.getCameras()
-    return [
-      { id: 'ring-front', name: 'Front Door', type: 'camera', room: 'Exterior', online: true,
-        capabilities: ['stream', 'motion_detect', 'two_way_audio', 'siren', 'light'],
-        state: { recording: true, motionDetected: false, lightOn: false } },
-      { id: 'ring-back', name: 'Backyard', type: 'camera', room: 'Exterior', online: true,
-        capabilities: ['stream', 'motion_detect', 'siren'],
-        state: { recording: true, motionDetected: false } },
-      { id: 'ring-garage', name: 'Garage', type: 'camera', room: 'Exterior', online: true,
-        capabilities: ['stream', 'motion_detect'],
-        state: { recording: false, motionDetected: false } },
-      { id: 'ring-drive', name: 'Driveway', type: 'camera', room: 'Exterior', online: false,
-        capabilities: ['stream', 'motion_detect'],
-        state: { recording: false, motionDetected: false } },
-    ];
-  },
-
-  async getDeviceState(deviceId) {
-    return this.devices?.find(d => d.id === deviceId)?.state || {};
-  },
-
-  async executeCommand(deviceId, command, params) {
-    // In production: call Ring API
-    console.log(`[Ring] ${command} on ${deviceId}`, params);
-    switch (command) {
-      case 'start_stream': return { state: { streaming: true }, streamUrl: 'wss://stream.ring.com/...' };
-      case 'stop_stream': return { state: { streaming: false } };
-      case 'toggle_light': return { state: { lightOn: params?.on ?? true } };
-      case 'trigger_siren': return { state: { sirenActive: true } };
-      default: return { error: 'Unknown command' };
-    }
-  },
-
-  subscribe(callback) {
-    // In production: listen to Ring WebSocket events
-    return () => {};
-  },
-
-  async disconnect() {},
-};
-
-// ============================================
-// EXAMPLE INTEGRATION: Lutron Caseta
-// ============================================
-const lutronIntegration = {
-  id: 'lutron',
-  name: 'Lutron Caseta',
-
-  async initialize(config) {
-    // In production: connect to Lutron Smart Bridge Pro via LEAP protocol
-    // const bridge = new LutronBridge({ host: config.bridgeIp, cert: config.cert });
-  },
-
-  async getDevices() {
-    return [
-      { id: 'lutron-living', name: 'Living Room', type: 'light', room: 'Main', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: true, brightness: 80 } },
-      { id: 'lutron-kitchen', name: 'Kitchen', type: 'light', room: 'Main', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: true, brightness: 100 } },
-      { id: 'lutron-master', name: 'Master Bedroom', type: 'light', room: 'Upstairs', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: false, brightness: 0 } },
-      { id: 'lutron-office', name: 'Office', type: 'light', room: 'Main', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: true, brightness: 60 } },
-      { id: 'lutron-nursery', name: 'Nursery', type: 'light', room: 'Upstairs', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: false, brightness: 0 } },
-      { id: 'lutron-patio', name: 'Patio', type: 'light', room: 'Exterior', online: true,
-        capabilities: ['on_off', 'brightness'],
-        state: { on: true, brightness: 40 } },
-    ];
-  },
-
-  async executeCommand(deviceId, command, params) {
-    console.log(`[Lutron] ${command} on ${deviceId}`, params);
-    switch (command) {
-      case 'turn_on': return { state: { on: true, brightness: params?.brightness ?? 80 } };
-      case 'turn_off': return { state: { on: false, brightness: 0 } };
-      case 'set_brightness': return { state: { brightness: params.brightness } };
-      default: return { error: 'Unknown command' };
-    }
-  },
-
-  subscribe(callback) { return () => {}; },
-  async disconnect() {},
-};
-
-// ============================================
-// EXAMPLE INTEGRATION: Sonos
-// ============================================
-const sonosIntegration = {
-  id: 'sonos',
-  name: 'Sonos',
-
-  async initialize(config) {
-    // In production: use Sonos Control API (cloud) or local UPNP discovery
-    // const sonos = new SonosManager();
-    // await sonos.InitializeWithDiscovery();
-  },
-
-  async getDevices() {
-    return [
-      { id: 'sonos-living', name: 'Living Room', type: 'speaker', room: 'Main', online: true,
-        capabilities: ['play_pause', 'volume', 'next_prev', 'group', 'source_select'],
-        state: { playing: true, volume: 35, track: 'Lo-Fi Beats', artist: 'Various', source: 'Spotify' } },
-      { id: 'sonos-kitchen', name: 'Kitchen', type: 'speaker', room: 'Main', online: true,
-        capabilities: ['play_pause', 'volume', 'next_prev', 'group'],
-        state: { playing: false, volume: 20, track: '', artist: '', source: '' } },
-      { id: 'sonos-master', name: 'Master Bedroom', type: 'speaker', room: 'Upstairs', online: true,
-        capabilities: ['play_pause', 'volume', 'next_prev', 'group'],
-        state: { playing: false, volume: 15, track: '', artist: '', source: '' } },
-      { id: 'sonos-office', name: 'Office', type: 'speaker', room: 'Main', online: true,
-        capabilities: ['play_pause', 'volume', 'next_prev', 'group'],
-        state: { playing: true, volume: 25, track: 'Focus Playlist', artist: 'Various', source: 'Apple Music' } },
-    ];
-  },
-
-  async executeCommand(deviceId, command, params) {
-    console.log(`[Sonos] ${command} on ${deviceId}`, params);
-    switch (command) {
-      case 'play': return { state: { playing: true } };
-      case 'pause': return { state: { playing: false } };
-      case 'set_volume': return { state: { volume: params.volume } };
-      case 'next': return { state: {} };
-      case 'previous': return { state: {} };
-      case 'group': return { state: { groupedWith: params.targetDeviceId } };
-      default: return { error: 'Unknown command' };
-    }
-  },
-
-  subscribe(callback) { return () => {}; },
-  async disconnect() {},
-};
+// Create integration instances
+const lutron = new LutronCaseta();
+const sonos = new SonosIntegration();
+const ring = new RingIntegration();
+const googleNest = new GoogleNestIntegration();
 
 // Register all integrations
-registry.register(ringIntegration);
-registry.register(lutronIntegration);
-registry.register(sonosIntegration);
+registry.register(lutron);
+registry.register(sonos);
+registry.register(ring);
+registry.register(googleNest);
 
 // ============================================
-// API ROUTES
+// OAUTH CALLBACK ROUTES (no auth required - redirects from vendors)
 // ============================================
 
-// Get all devices
+// --- SONOS OAuth ---
+app.get('/api/integrations/sonos/auth', (req, res) => {
+  if (!sonos.clientId) {
+    return res.status(400).json({
+      error: 'Sonos not configured',
+      setup: [
+        '1. Create an app at https://developer.sonos.com',
+        '2. Set redirect URI to http://localhost:3001/api/integrations/sonos/callback',
+        '3. Add SONOS_CLIENT_ID and SONOS_CLIENT_SECRET to .env',
+      ],
+    });
+  }
+  res.redirect(sonos.getAuthUrl());
+});
+
+app.get('/api/integrations/sonos/callback', async (req, res) => {
+  try {
+    const { code } = req.query;
+    if (!code) return res.status(400).json({ error: 'No auth code received' });
+
+    const result = await sonos.handleCallback(code);
+
+    // Reload devices into registry
+    const devices = await sonos.getDevices();
+    devices.forEach(d => registry.devices.set(d.id, { ...d, integrationId: 'sonos' }));
+
+    res.send(`
+      <html><body style="background:#0b1012;color:#f3f0ec;font-family:monospace;padding:3rem;text-align:center;">
+        <h2>Sonos Connected!</h2>
+        <p>${result.deviceCount} speakers found</p>
+        <p style="color:#d4cec6;font-size:12px;">Add to .env: SONOS_REFRESH_TOKEN=${result.refreshToken}</p>
+        <br><a href="/" style="color:#f3f0ec;">Return to Dashboard</a>
+      </body></html>
+    `);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- GOOGLE NEST OAuth ---
+app.get('/api/integrations/google/auth', (req, res) => {
+  if (!googleNest.clientId) {
+    return res.status(400).json({
+      error: 'Google Nest not configured',
+      setup: [
+        '1. Create a project at https://console.nest.google.com/device-access ($5 one-time)',
+        '2. Create OAuth2 credentials in Google Cloud Console',
+        '3. Set redirect URI to http://localhost:3001/api/integrations/google/callback',
+        '4. Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_PROJECT_ID to .env',
+      ],
+    });
+  }
+  res.redirect(googleNest.getAuthUrl());
+});
+
+app.get('/api/integrations/google/callback', async (req, res) => {
+  try {
+    const { code } = req.query;
+    if (!code) return res.status(400).json({ error: 'No auth code received' });
+
+    const result = await googleNest.handleCallback(code);
+
+    const devices = await googleNest.getDevices();
+    devices.forEach(d => registry.devices.set(d.id, { ...d, integrationId: 'google-nest' }));
+
+    res.send(`
+      <html><body style="background:#0b1012;color:#f3f0ec;font-family:monospace;padding:3rem;text-align:center;">
+        <h2>Google Nest Connected!</h2>
+        <p>${result.deviceCount} devices found</p>
+        <p style="color:#d4cec6;font-size:12px;">Add to .env: GOOGLE_REFRESH_TOKEN=${result.refreshToken}</p>
+        <br><a href="/" style="color:#f3f0ec;">Return to Dashboard</a>
+      </body></html>
+    `);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
+// INTEGRATION MANAGEMENT ROUTES
+// ============================================
+
+// Get all integration statuses
+app.get('/api/integrations', authenticate, (req, res) => {
+  res.json({ integrations: registry.getIntegrationStatus() });
+});
+
+// Get setup instructions for an integration
+app.get('/api/integrations/:id/setup', authenticate, (req, res) => {
+  const setupGuides = {
+    lutron: {
+      name: 'Lutron Caseta',
+      type: 'local',
+      steps: [
+        'Ensure you have a Lutron Smart Bridge Pro (not the regular Smart Bridge)',
+        'Find your bridge IP in your router\'s device list',
+        'Press the button on the back of the bridge for 10 seconds until LEDs flash',
+        'Run: cd server && node integrations/lutron.js --pair <bridge-ip>',
+        'Certificates will be saved to server/certs/',
+        'Add LUTRON_BRIDGE_IP=<ip> to .env',
+        'Restart the server',
+      ],
+      requirements: ['Smart Bridge Pro', 'Same local network'],
+    },
+    sonos: {
+      name: 'Sonos',
+      type: 'oauth',
+      steps: [
+        'Go to https://developer.sonos.com and create an account',
+        'Create a new "Control Integration"',
+        'Set redirect URI to http://localhost:3001/api/integrations/sonos/callback',
+        'Copy Client ID and Client Secret to .env',
+        'Restart server, then visit http://localhost:3001/api/integrations/sonos/auth',
+        'Log in with your Sonos account and authorize',
+        'Copy the SONOS_REFRESH_TOKEN from the success page to .env',
+      ],
+      requirements: ['Sonos developer account (free)'],
+    },
+    ring: {
+      name: 'Ring',
+      type: 'token',
+      steps: [
+        'Run: cd server && npm install ring-client-api',
+        'Run: node integrations/ring.js --auth',
+        'Enter your Ring email and password',
+        'Approve the 2FA prompt on your phone',
+        'Copy the RING_REFRESH_TOKEN to .env',
+        'Restart the server',
+      ],
+      requirements: ['Ring account', 'ring-client-api npm package'],
+      notes: 'Uses an unofficial API. Token may need to be refreshed periodically.',
+    },
+    'google-nest': {
+      name: 'Google Nest',
+      type: 'oauth',
+      steps: [
+        'Go to https://console.nest.google.com/device-access',
+        'Create a new project ($5 one-time fee)',
+        'Note your Project ID',
+        'Go to Google Cloud Console and create OAuth2 credentials',
+        'Set redirect URI to http://localhost:3001/api/integrations/google/callback',
+        'Add GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_PROJECT_ID to .env',
+        'Restart server, then visit http://localhost:3001/api/integrations/google/auth',
+        'Log in and authorize access to your Nest devices',
+        'Copy GOOGLE_REFRESH_TOKEN from success page to .env',
+      ],
+      requirements: ['Google Device Access project ($5)', 'Google Cloud project'],
+    },
+  };
+
+  const guide = setupGuides[req.params.id];
+  if (!guide) return res.status(404).json({ error: 'Integration not found' });
+  res.json(guide);
+});
+
+// ============================================
+// DEVICE API ROUTES
+// ============================================
+
 app.get('/api/devices', authenticate, (req, res) => {
   const devices = registry.getAllDevices();
   res.json({ devices });
 });
 
-// Get devices by type
 app.get('/api/devices/type/:type', authenticate, (req, res) => {
   const devices = registry.getDevicesByType(req.params.type);
   res.json({ devices });
 });
 
-// Get devices by integration
 app.get('/api/devices/integration/:id', authenticate, (req, res) => {
   const devices = registry.getDevicesByIntegration(req.params.id);
   res.json({ devices });
 });
 
-// Execute command on a device
 app.post('/api/devices/:id/command', authenticate, async (req, res) => {
   try {
     const { command, params } = req.body;
     const result = await registry.executeCommand(req.params.id, command, params);
-
-    // Broadcast state change to all WebSocket clients
     broadcastDeviceUpdate(req.params.id, result.state);
-
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// Get integrations
-app.get('/api/integrations', authenticate, (req, res) => {
-  const integrations = Array.from(registry.integrations.values()).map(i => ({
-    id: i.id,
-    name: i.name,
-    deviceCount: registry.getDevicesByIntegration(i.id).length,
-  }));
-  res.json({ integrations });
-});
-
 // Scenes
 app.post('/api/scenes/:sceneId/activate', authenticate, async (req, res) => {
-  // In production: execute a batch of device commands
   const sceneId = req.params.sceneId;
   console.log(`[Scenes] Activating: ${sceneId}`);
   res.json({ success: true, scene: sceneId });
@@ -416,8 +403,8 @@ app.post('/api/users', authenticate, requireRole('owner'), async (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    integrations: registry.integrations.size,
-    devices: registry.getAllDevices().length,
+    integrations: registry.getIntegrationStatus(),
+    totalDevices: registry.getAllDevices().length,
     uptime: process.uptime(),
   });
 });
@@ -426,11 +413,9 @@ app.get('/api/health', (req, res) => {
 // WEBSOCKET - Real-time device updates
 // ============================================
 const wss = new WebSocketServer({ server, path: '/ws' });
-
 const wsClients = new Set();
 
 wss.on('connection', (ws, req) => {
-  // Verify JWT from query param
   const url = new URL(req.url, `http://${req.headers.host}`);
   const token = url.searchParams.get('token');
 
@@ -449,10 +434,10 @@ wss.on('connection', (ws, req) => {
     console.log(`[WS] Client disconnected (${wsClients.size} total)`);
   });
 
-  // Send current state on connect
   ws.send(JSON.stringify({
     type: 'init',
     devices: registry.getAllDevices(),
+    integrations: registry.getIntegrationStatus(),
   }));
 });
 
@@ -467,18 +452,38 @@ function broadcastDeviceUpdate(deviceId, state) {
 // START SERVER
 // ============================================
 server.listen(PORT, async () => {
-  console.log(`\n🏠 Home Command Server running on port ${PORT}`);
-  console.log(`   API: http://localhost:${PORT}/api`);
-  console.log(`   WS:  ws://localhost:${PORT}/ws\n`);
+  console.log(`\n  Home Command Server running on port ${PORT}`);
+  console.log(`  API: http://localhost:${PORT}/api`);
+  console.log(`  WS:  ws://localhost:${PORT}/ws\n`);
 
-  // Initialize integrations with configs
-  // In production, configs would come from encrypted storage
-  try {
-    await registry.initialize('ring', { refreshToken: 'ring-token-here' });
-    await registry.initialize('lutron', { bridgeIp: '192.168.1.100' });
-    await registry.initialize('sonos', {});
-    console.log(`\n✅ All integrations initialized. ${registry.getAllDevices().length} devices ready.\n`);
-  } catch (err) {
-    console.error('Integration initialization error:', err);
+  // Initialize integrations - each one fails gracefully if not configured
+  const integrationConfigs = [
+    { id: 'lutron', config: { bridgeIp: process.env.LUTRON_BRIDGE_IP } },
+    { id: 'sonos', config: { refreshToken: process.env.SONOS_REFRESH_TOKEN } },
+    { id: 'ring', config: { refreshToken: process.env.RING_REFRESH_TOKEN } },
+    { id: 'google-nest', config: { refreshToken: process.env.GOOGLE_REFRESH_TOKEN } },
+  ];
+
+  let totalDevices = 0;
+  for (const { id, config } of integrationConfigs) {
+    try {
+      const devices = await registry.initialize(id, config);
+      totalDevices += devices?.length || 0;
+    } catch (err) {
+      console.log(`  [${id}] Not connected: ${err.message}`);
+    }
+  }
+
+  console.log(`\n  ${totalDevices} devices ready.`);
+  console.log(`  ${registry.getIntegrationStatus().filter(i => i.connected).length}/${registry.integrations.size} integrations connected.\n`);
+
+  // Print setup hints for unconfigured integrations
+  const disconnected = registry.getIntegrationStatus().filter(i => !i.connected);
+  if (disconnected.length > 0) {
+    console.log('  Setup needed for:');
+    disconnected.forEach(i => {
+      console.log(`    - ${i.name}: GET /api/integrations/${i.id}/setup`);
+    });
+    console.log('');
   }
 });
