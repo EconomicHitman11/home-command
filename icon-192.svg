@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#000000"/>
+  <defs>
+    <linearGradient id="ig" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FCAF45"/>
+      <stop offset="25%" stop-color="#F77737"/>
+      <stop offset="50%" stop-color="#E1306C"/>
+      <stop offset="75%" stop-color="#833AB4"/>
+      <stop offset="100%" stop-color="#5851DB"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="160" height="160" rx="32" fill="none" stroke="url(#ig)" stroke-width="6"/>
+  <text x="96" y="82" text-anchor="middle" font-size="48" font-family="-apple-system, sans-serif" font-weight="700" fill="url(#ig)">LCC</text>
+  <text x="96" y="128" text-anchor="middle" font-size="16" font-family="-apple-system, sans-serif" font-weight="500" fill="#A8A8A8">COMMAND</text>
+</svg>

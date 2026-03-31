@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+  <title>Lerios Command Center</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #121212;
+      --bg-card: #1a1a1a;
+      --bg-card-hover: #262626;
+      --accent: #E1306C;
+      --accent-secondary: #F77737;
+      --accent-tertiary: #FCAF45;
+      --accent-purple: #833AB4;
+      --ig-gradient: linear-gradient(45deg, #FCAF45, #F77737, #E1306C, #833AB4, #5851DB);
+      --ig-gradient-subtle: linear-gradient(45deg, rgba(252,175,69,0.15), rgba(247,119,55,0.15), rgba(225,48,108,0.15), rgba(131,58,180,0.15));
+      --accent-glow: rgba(225, 48, 108, 0.3);
+      --success: #34d399;
+      --warning: #FCAF45;
+      --danger: #ED4956;
+      --text-primary: #FAFAFA;
+      --text-secondary: #A8A8A8;
+      --text-muted: #555555;
+      --border: #363636;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* LOGIN SCREEN */
+    .login-screen {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 20px;
+      background: radial-gradient(ellipse at 50% 30%, #1a1a1a 0%, #000000 70%);
+    }
+    .login-logo { font-size: 48px; margin-bottom: 8px; }
+    .login-title {
+      font-size: 26px; font-weight: 700; margin-bottom: 4px;
+      background: var(--ig-gradient); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+      letter-spacing: 1.5px;
+    }
+    .login-subtitle { color: var(--text-secondary); margin-bottom: 32px; font-size: 14px; }
+    .login-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px; width: 100%; max-width: 380px;
+    }
+    .login-box input {
+      width: 100%; padding: 14px 16px; background: var(--bg-secondary);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text-primary); font-size: 15px; margin-bottom: 12px; outline: none;
+    }
+    .login-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .login-box input::placeholder { color: var(--text-muted); }
+    .login-btn {
+      width: 100%; padding: 14px; background: var(--ig-gradient); color: white;
+      border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; margin-top: 8px;
+    }
+    .login-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+    .login-btn:active { transform: translateY(0); }
+    .login-error { color: var(--danger); font-size: 13px; margin-bottom: 8px; display: none; }
+    .biometric-btn {
+      width: 100%; padding: 12px; background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px;
+      cursor: pointer; margin-top: 12px; transition: all 0.2s;
+    }
+    .biometric-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+
+    /* MAIN APP */
+    .app { display: none; }
+    .app.active { display: block; }
+    .login-screen.hidden { display: none; }
+
+    /* TOP BAR */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border); padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-logo { font-size: 24px; }
+    .topbar-title {
+      font-size: 16px; font-weight: 700; letter-spacing: 1.5px;
+      background: var(--ig-gradient); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+    .topbar-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--success); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .topbar-btn {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; color: var(--text-secondary); cursor: pointer; font-size: 18px;
+      transition: all 0.2s;
+    }
+    .topbar-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+
+    /* QUICK STATS */
+    .quick-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px; padding: 16px 20px;
+    }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px; text-align: center;
+    }
+    .stat-value { font-size: 24px; font-weight: 700; }
+    .stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* SECTION */
+    .section { padding: 8px 20px 20px; }
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; padding-top: 8px;
+    }
+    .section-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .section-badge {
+      background: var(--ig-gradient); color: white; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 20px;
+    }
+    .section-action {
+      color: var(--accent); font-size: 13px; cursor: pointer; border: none;
+      background: none; font-weight: 500;
+    }
+
+    /* DEVICE CARDS */
+    .device-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .device-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; cursor: pointer;
+      transition: all 0.25s; position: relative; overflow: hidden;
+    }
+    .device-card:hover { background: var(--bg-card-hover); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+    .device-card.active { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+    .device-card.active::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--ig-gradient);
+    }
+    .device-icon { font-size: 32px; margin-bottom: 10px; }
+    .device-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .device-status { font-size: 11px; color: var(--text-secondary); }
+    .device-status.online { color: var(--success); }
+    .device-status.offline { color: var(--text-muted); }
+    .device-toggle {
+      position: absolute; top: 12px; right: 12px; width: 40px; height: 22px;
+      background: var(--text-muted); border-radius: 11px; cursor: pointer;
+      transition: background 0.3s; border: none;
+    }
+    .device-toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 18px; height: 18px; background: white; border-radius: 50%;
+      transition: transform 0.3s;
+    }
+    .device-toggle.on { background: var(--accent); }
+    .device-toggle.on::after { transform: translateX(18px); }
+
+    /* CAMERA GRID */
+    .camera-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .camera-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; cursor: pointer;
+      transition: all 0.25s;
+    }
+    .camera-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .camera-feed {
+      width: 100%; aspect-ratio: 16/9; background: #000;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    .camera-feed-placeholder {
+      color: var(--text-muted); font-size: 13px; display: flex;
+      flex-direction: column; align-items: center; gap: 8px;
+    }
+    .camera-feed-placeholder span:first-child { font-size: 36px; }
+    .camera-live-badge {
+      position: absolute; top: 8px; left: 8px; background: var(--danger);
+      color: white; font-size: 10px; font-weight: 700; padding: 3px 8px;
+      border-radius: 4px; letter-spacing: 0.5px;
+    }
+    .camera-info { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .camera-name { font-size: 14px; font-weight: 600; }
+    .camera-meta { font-size: 11px; color: var(--text-secondary); }
+
+    /* THERMOSTAT */
+    .thermo-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; text-align: center;
+    }
+    .thermo-current { font-size: 56px; font-weight: 200; line-height: 1; }
+    .thermo-current span { font-size: 24px; color: var(--text-secondary); }
+    .thermo-target { color: var(--text-secondary); font-size: 13px; margin: 8px 0 16px; }
+    .thermo-controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
+    .thermo-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border);
+      background: var(--bg-secondary); color: var(--text-primary); font-size: 22px;
+      cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+    }
+    .thermo-btn:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+    .thermo-target-temp { font-size: 28px; font-weight: 600; min-width: 60px; }
+    .thermo-modes { display: flex; gap: 8px; margin-top: 16px; justify-content: center; flex-wrap: wrap; }
+    .thermo-mode {
+      padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-secondary); cursor: pointer;
+      font-size: 12px; transition: all 0.2s;
+    }
+    .thermo-mode.active { background: var(--ig-gradient); color: white; border-color: transparent; }
+
+    /* SLIDER (for lights, speakers) */
+    .slider-container { margin-top: 10px; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider {
+      flex: 1; -webkit-appearance: none; height: 6px;
+      background: var(--border); border-radius: 3px; outline: none;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px;
+      background: var(--accent); border-radius: 50%; cursor: pointer;
+    }
+    .slider-value { font-size: 12px; color: var(--text-secondary); min-width: 35px; text-align: right; }
+
+    /* SPEAKER CONTROLS */
+    .speaker-controls {
+      display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 12px;
+    }
+    .speaker-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--bg-secondary); color: var(--text-primary); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+      transition: all 0.2s;
+    }
+    .speaker-btn:hover { border-color: var(--accent); }
+    .speaker-btn.play { width: 44px; height: 44px; background: var(--ig-gradient); border-color: transparent; font-size: 18px; }
+    .now-playing { font-size: 12px; color: var(--text-secondary); margin-top: 8px; text-align: center; }
+
+    /* SCENES */
+    .scene-grid { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+    .scene-card {
+      flex-shrink: 0; width: 120px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px 12px; text-align: center;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .scene-card:hover { background: var(--bg-card-hover); border-color: var(--accent); }
+    .scene-card.active { border-color: var(--accent); background: var(--ig-gradient-subtle); }
+    .scene-icon { font-size: 28px; margin-bottom: 6px; }
+    .scene-name { font-size: 12px; font-weight: 600; }
+
+    /* ADD DEVICE */
+    .add-device-card {
+      background: transparent; border: 2px dashed var(--border);
+      border-radius: var(--radius); padding: 16px; cursor: pointer;
+      transition: all 0.25s; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; min-height: 120px;
+    }
+    .add-device-card:hover { border-color: var(--accent); background: rgba(225, 48, 108, 0.05); }
+    .add-icon { font-size: 28px; color: var(--text-muted); margin-bottom: 6px; }
+    .add-text { font-size: 12px; color: var(--text-muted); }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 200; align-items: center; justify-content: center; padding: 20px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 28px; width: 100%; max-width: 480px;
+      max-height: 80vh; overflow-y: auto;
+    }
+    .modal h2 { font-size: 20px; margin-bottom: 4px; }
+    .modal p { color: var(--text-secondary); font-size: 13px; margin-bottom: 20px; }
+    .modal-close {
+      float: right; background: none; border: none; color: var(--text-muted);
+      font-size: 22px; cursor: pointer;
+    }
+    .integration-list { display: flex; flex-direction: column; gap: 8px; }
+    .integration-item {
+      display: flex; align-items: center; gap: 14px; padding: 14px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s;
+    }
+    .integration-item:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+    .integration-icon { font-size: 28px; }
+    .integration-info { flex: 1; }
+    .integration-name { font-size: 14px; font-weight: 600; }
+    .integration-desc { font-size: 11px; color: var(--text-secondary); }
+    .integration-status { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+    .integration-status.connected { background: rgba(52, 211, 153, 0.15); color: var(--success); }
+    .integration-status.available { background: rgba(225, 48, 108, 0.15); color: var(--accent); }
+
+    /* ALARM PANEL */
+    .alarm-panel {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .alarm-status-display {
+      text-align: center; margin-bottom: 16px;
+    }
+    .alarm-state {
+      font-size: 14px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; padding: 6px 16px; border-radius: 20px; display: inline-block;
+    }
+    .alarm-state.armed { background: rgba(237, 73, 86, 0.15); color: var(--danger); }
+    .alarm-state.disarmed { background: rgba(52, 211, 153, 0.15); color: var(--success); }
+    .alarm-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .alarm-btn {
+      padding: 14px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--bg-secondary); color: var(--text-primary); cursor: pointer;
+      font-size: 12px; font-weight: 600; text-align: center; transition: all 0.2s;
+    }
+    .alarm-btn:hover { border-color: var(--accent); }
+    .alarm-btn.active { background: var(--ig-gradient); border-color: transparent; }
+    .alarm-btn.danger { border-color: var(--danger); color: var(--danger); }
+    .alarm-btn.danger:hover { background: var(--danger); color: white; }
+
+    /* BABY MONITOR */
+    .baby-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+    }
+    .baby-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .baby-icon { font-size: 40px; }
+    .baby-name { font-size: 16px; font-weight: 600; }
+    .baby-status-text { font-size: 12px; color: var(--success); }
+    .baby-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .baby-stat { text-align: center; }
+    .baby-stat-value { font-size: 20px; font-weight: 600; }
+    .baby-stat-label { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; }
+
+    /* NETWORK PANEL */
+    .network-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .network-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .network-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .network-icon { font-size: 24px; }
+    .network-name { font-size: 14px; font-weight: 600; }
+    .network-stat { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .network-stat-label { color: var(--text-secondary); }
+
+    /* BOTTOM NAV (mobile) */
+    .bottom-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border); padding: 8px 0;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+    .bottom-nav-items { display: flex; justify-content: space-around; }
+    .bottom-nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 4px 12px; cursor: pointer; border: none; background: none; color: var(--text-muted);
+      font-size: 10px; transition: color 0.2s;
+    }
+    .bottom-nav-item.active { color: var(--accent); }
+    .bottom-nav-item span:first-child { font-size: 22px; }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .bottom-nav { display: block; }
+      .app { padding-bottom: 80px; }
+      .quick-stats { grid-template-columns: repeat(2, 1fr); }
+      .device-grid { grid-template-columns: repeat(2, 1fr); }
+      .camera-grid { grid-template-columns: 1fr; }
+      .topbar-title { font-size: 15px; }
+      .section { padding: 8px 14px 16px; }
+    }
+    @media (max-width: 480px) {
+      .device-grid { grid-template-columns: repeat(2, 1fr); }
+      .device-card { padding: 12px; }
+      .device-icon { font-size: 26px; margin-bottom: 6px; }
+    }
+    @media (min-width: 1200px) {
+      .main-content { max-width: 1400px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-logo">🇬🇷</div>
+    <div class="login-title">LERIOS COMMAND CENTER</div>
+    <div class="login-subtitle">Unified Smart Home Control</div>
+    <div class="login-box">
+      <div class="login-error" id="loginError">Invalid credentials. Please try again.</div>
+      <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
+      <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+      <button class="login-btn" onclick="handleLogin()">Sign In</button>
+      <button class="biometric-btn" onclick="handleBiometric()">🔐 Sign in with Face ID / Touch ID</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="app" id="mainApp">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-logo">🇬🇷</span>
+        <span class="topbar-title">LERIOS COMMAND CENTER</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-status"><span class="status-dot"></span> All Systems Online</div>
+        <button class="topbar-btn" onclick="openAddDevice()" title="Add Device">+</button>
+        <button class="topbar-btn" onclick="openSettings()" title="Settings">⚙</button>
+        <button class="topbar-btn" onclick="handleLogout()" title="Sign Out">🚪</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <!-- QUICK STATS -->
+      <div class="quick-stats">
+        <div class="stat-card">
+          <div class="stat-value" id="statDevices">32</div>
+          <div class="stat-label">Devices</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statOnline" style="color: var(--success)">28</div>
+          <div class="stat-label">Online</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statTemp">72°</div>
+          <div class="stat-label">Inside</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statEnergy">1.2kW</div>
+          <div class="stat-label">Power</div>
+        </div>
+      </div>
+
+      <!-- SCENES -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">⚡ Quick Scenes</div>
+          <button class="section-action" onclick="openSceneEditor()">Edit</button>
+        </div>
+        <div class="scene-grid">
+          <div class="scene-card active" onclick="activateScene(this, 'goodnight')">
+            <div class="scene-icon">🌙</div>
+            <div class="scene-name">Good Night</div>
+          </div>
+          <div class="scene-card" onclick="activateScene(this, 'morning')">
+            <div class="scene-icon">☀️</div>
+            <div class="scene-name">Good Morning</div>
+          </div>
+          <div class="scene-card" onclick="activateScene(this, 'away')">
+            <div class="scene-icon">🏃</div>
+            <div class="scene-name">Away</div>
+          </div>
+          <div class="scene-card" onclick="activateScene(this, 'movie')">
+            <div class="scene-icon">🎬</div>
+            <div class="scene-name">Movie Night</div>
+          </div>
+          <div class="scene-card" onclick="activateScene(this, 'party')">
+            <div class="scene-icon">🎉</div>
+            <div class="scene-name">Party</div>
+          </div>
+          <div class="scene-card" onclick="activateScene(this, 'focus')">
+            <div class="scene-icon">🧘</div>
+            <div class="scene-name">Focus</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMERAS (Ring) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">📹 Cameras <span class="section-badge">Ring</span></div>
+          <button class="section-action">View All</button>
+        </div>
+        <div class="camera-grid" id="cameraGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- LIGHTS (Lutron) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">💡 Lights <span class="section-badge">Lutron</span></div>
+          <button class="section-action" onclick="toggleAllLights()">All Off</button>
+        </div>
+        <div class="device-grid" id="lightsGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- SPEAKERS (Sonos) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🔊 Speakers <span class="section-badge">Sonos</span></div>
+          <button class="section-action">Group All</button>
+        </div>
+        <div class="device-grid" id="speakersGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- APPLE TV -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">📺 Apple TV</div>
+        </div>
+        <div class="device-grid" id="appleTvGrid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- THERMOSTAT -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🌡️ Climate</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
+          <div class="thermo-card" id="thermoMain">
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">MAIN FLOOR</div>
+            <div class="thermo-current">72<span>°F</span></div>
+            <div class="thermo-target">Target: <span id="thermoTarget">70</span>°F</div>
+            <div class="thermo-controls">
+              <button class="thermo-btn" onclick="adjustTemp(-1)">−</button>
+              <div class="thermo-target-temp" id="thermoTargetDisplay">70°</div>
+              <button class="thermo-btn" onclick="adjustTemp(1)">+</button>
+            </div>
+            <div class="thermo-modes">
+              <button class="thermo-mode active" onclick="setThermoMode(this)">Auto</button>
+              <button class="thermo-mode" onclick="setThermoMode(this)">Cool</button>
+              <button class="thermo-mode" onclick="setThermoMode(this)">Heat</button>
+              <button class="thermo-mode" onclick="setThermoMode(this)">Fan</button>
+              <button class="thermo-mode" onclick="setThermoMode(this)">Off</button>
+            </div>
+          </div>
+          <div class="thermo-card">
+            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">UPSTAIRS</div>
+            <div class="thermo-current">69<span>°F</span></div>
+            <div class="thermo-target">Target: 68°F</div>
+            <div class="thermo-controls">
+              <button class="thermo-btn" onclick="adjustTemp(-1, 'up')">−</button>
+              <div class="thermo-target-temp">68°</div>
+              <button class="thermo-btn" onclick="adjustTemp(1, 'up')">+</button>
+            </div>
+            <div class="thermo-modes">
+              <button class="thermo-mode active">Auto</button>
+              <button class="thermo-mode">Cool</button>
+              <button class="thermo-mode">Heat</button>
+              <button class="thermo-mode">Off</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BABY MONITOR (Nanit) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">👶 Baby Monitor <span class="section-badge">Nanit</span></div>
+        </div>
+        <div class="baby-card">
+          <div class="baby-header">
+            <div class="baby-icon">👶</div>
+            <div>
+              <div class="baby-name">Nursery Camera</div>
+              <div class="baby-status-text">● Sleeping Peacefully</div>
+            </div>
+          </div>
+          <div class="camera-feed" style="border-radius: var(--radius-sm); margin-bottom: 14px;">
+            <div class="camera-live-badge">● LIVE</div>
+            <div class="camera-feed-placeholder">
+              <span>👶</span>
+              <span>Nanit Stream</span>
+            </div>
+          </div>
+          <div class="baby-stats">
+            <div class="baby-stat">
+              <div class="baby-stat-value">68°</div>
+              <div class="baby-stat-label">Room Temp</div>
+            </div>
+            <div class="baby-stat">
+              <div class="baby-stat-value">52%</div>
+              <div class="baby-stat-label">Humidity</div>
+            </div>
+            <div class="baby-stat">
+              <div class="baby-stat-value">2h 14m</div>
+              <div class="baby-stat-label">Sleep Time</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALARM (Bay Alarm) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🔒 Security <span class="section-badge">Bay Alarm</span></div>
+        </div>
+        <div class="alarm-panel">
+          <div class="alarm-status-display">
+            <div class="alarm-state disarmed" id="alarmState">Disarmed</div>
+          </div>
+          <div class="alarm-buttons">
+            <button class="alarm-btn" onclick="setAlarm('away')">🛡️<br>Arm Away</button>
+            <button class="alarm-btn" onclick="setAlarm('home')">🏠<br>Arm Home</button>
+            <button class="alarm-btn" onclick="setAlarm('night')">🌙<br>Arm Night</button>
+            <button class="alarm-btn danger" onclick="setAlarm('disarm')">🔓<br>Disarm</button>
+            <button class="alarm-btn" onclick="setAlarm('panic')">🚨<br>Panic</button>
+            <button class="alarm-btn" onclick="viewAlarmLog()">📋<br>History</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NETWORK (Google Home / Mesh) -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">🌐 Network <span class="section-badge">Google</span></div>
+        </div>
+        <div class="network-grid">
+          <div class="network-card">
+            <div class="network-card-header">
+              <span class="network-icon">📡</span>
+              <span class="network-name">Living Room Hub</span>
+            </div>
+            <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
+            <div class="network-stat"><span class="network-stat-label">Devices</span><span>12</span></div>
+            <div class="network-stat"><span class="network-stat-label">Speed</span><span>485 Mbps</span></div>
+          </div>
+          <div class="network-card">
+            <div class="network-card-header">
+              <span class="network-icon">📡</span>
+              <span class="network-name">Office Point</span>
+            </div>
+            <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
+            <div class="network-stat"><span class="network-stat-label">Devices</span><span>8</span></div>
+            <div class="network-stat"><span class="network-stat-label">Speed</span><span>320 Mbps</span></div>
+          </div>
+          <div class="network-card">
+            <div class="network-card-header">
+              <span class="network-icon">📡</span>
+              <span class="network-name">Nursery Point</span>
+            </div>
+            <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
+            <div class="network-stat"><span class="network-stat-label">Devices</span><span>5</span></div>
+            <div class="network-stat"><span class="network-stat-label">Speed</span><span>290 Mbps</span></div>
+          </div>
+          <div class="network-card">
+            <div class="network-card-header">
+              <span class="network-icon">📡</span>
+              <span class="network-name">Garage Point</span>
+            </div>
+            <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--warning)">Weak Signal</span></div>
+            <div class="network-stat"><span class="network-stat-label">Devices</span><span>3</span></div>
+            <div class="network-stat"><span class="network-stat-label">Speed</span><span>85 Mbps</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV (mobile) -->
+    <div class="bottom-nav">
+      <div class="bottom-nav-items">
+        <button class="bottom-nav-item active" onclick="switchTab(this, 'home')">
+          <span>🇬🇷</span> Home
+        </button>
+        <button class="bottom-nav-item" onclick="switchTab(this, 'cameras')">
+          <span>📹</span> Cameras
+        </button>
+        <button class="bottom-nav-item" onclick="switchTab(this, 'controls')">
+          <span>💡</span> Controls
+        </button>
+        <button class="bottom-nav-item" onclick="switchTab(this, 'security')">
+          <span>🔒</span> Security
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD DEVICE MODAL -->
+  <div class="modal-overlay" id="addDeviceModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('addDeviceModal')">&times;</button>
+      <h2>Add Integration</h2>
+      <p>Connect a new device platform to Lerios Command Center</p>
+      <div class="integration-list" id="integrationList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('settingsModal')">&times;</button>
+      <h2>Settings</h2>
+      <p>Manage your Lerios Command Center preferences</p>
+      <div class="integration-list">
+        <div class="integration-item">
+          <span class="integration-icon">👤</span>
+          <div class="integration-info">
+            <div class="integration-name">User Management</div>
+            <div class="integration-desc">Add users, manage permissions & roles</div>
+          </div>
+        </div>
+        <div class="integration-item">
+          <span class="integration-icon">🔔</span>
+          <div class="integration-info">
+            <div class="integration-name">Notifications</div>
+            <div class="integration-desc">Configure alerts & push notifications</div>
+          </div>
+        </div>
+        <div class="integration-item">
+          <span class="integration-icon">🤖</span>
+          <div class="integration-info">
+            <div class="integration-name">Automations</div>
+            <div class="integration-desc">Create rules & schedules for devices</div>
+          </div>
+        </div>
+        <div class="integration-item">
+          <span class="integration-icon">🔐</span>
+          <div class="integration-info">
+            <div class="integration-name">Security & Auth</div>
+            <div class="integration-desc">Two-factor auth, session management</div>
+          </div>
+        </div>
+        <div class="integration-item">
+          <span class="integration-icon">📊</span>
+          <div class="integration-info">
+            <div class="integration-name">Energy Reports</div>
+            <div class="integration-desc">Usage history & cost analysis</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // HOME COMMAND - DEVICE DATA & STATE
+    // ==========================================
+    const state = {
+      authenticated: false,
+      thermoTarget: 70,
+      alarmMode: 'disarmed',
+      activeScene: 'goodnight',
+    };
+
+    // Device registries - easily extensible
+    const cameras = [
+      { id: 'cam1', name: 'Front Door', location: 'Exterior', online: true, recording: true },
+      { id: 'cam2', name: 'Backyard', location: 'Exterior', online: true, recording: true },
+      { id: 'cam3', name: 'Garage', location: 'Exterior', online: true, recording: false },
+      { id: 'cam4', name: 'Driveway', location: 'Exterior', online: false, recording: false },
+    ];
+
+    const lights = [
+      { id: 'l1', name: 'Living Room', on: true, brightness: 80, room: 'Main' },
+      { id: 'l2', name: 'Kitchen', on: true, brightness: 100, room: 'Main' },
+      { id: 'l3', name: 'Master Bedroom', on: false, brightness: 0, room: 'Upstairs' },
+      { id: 'l4', name: 'Office', on: true, brightness: 60, room: 'Main' },
+      { id: 'l5', name: 'Nursery', on: false, brightness: 0, room: 'Upstairs' },
+      { id: 'l6', name: 'Patio', on: true, brightness: 40, room: 'Exterior' },
+      { id: 'l7', name: 'Hallway', on: false, brightness: 0, room: 'Main' },
+      { id: 'l8', name: 'Dining Room', on: false, brightness: 0, room: 'Main' },
+    ];
+
+    const speakers = [
+      { id: 's1', name: 'Living Room', playing: true, volume: 35, track: 'Lo-Fi Beats', source: 'Spotify' },
+      { id: 's2', name: 'Kitchen', playing: false, volume: 20, track: '', source: '' },
+      { id: 's3', name: 'Master Bedroom', playing: false, volume: 15, track: '', source: '' },
+      { id: 's4', name: 'Office', playing: true, volume: 25, track: 'Focus Playlist', source: 'Apple Music' },
+      { id: 's5', name: 'Patio', playing: false, volume: 50, track: '', source: '' },
+    ];
+
+    const appleTvs = [
+      { id: 'atv1', name: 'Living Room', on: true, app: 'Netflix', content: 'Browsing' },
+      { id: 'atv2', name: 'Master Bedroom', on: false, app: '', content: '' },
+      { id: 'atv3', name: 'Office', on: false, app: '', content: '' },
+    ];
+
+    const integrations = [
+      { id: 'ring', name: 'Ring', desc: 'Cameras & Doorbells', icon: '📹', connected: true },
+      { id: 'lutron', name: 'Lutron Caseta', desc: 'Smart Lighting', icon: '💡', connected: true },
+      { id: 'sonos', name: 'Sonos', desc: 'Speakers & Sound', icon: '🔊', connected: true },
+      { id: 'appletv', name: 'Apple TV', desc: 'Streaming & Media', icon: '📺', connected: true },
+      { id: 'nanit', name: 'Nanit', desc: 'Baby Monitor', icon: '👶', connected: true },
+      { id: 'bayalarm', name: 'Bay Alarm', desc: 'Security System', icon: '🔒', connected: true },
+      { id: 'google', name: 'Google Home', desc: 'Network & Mesh', icon: '🌐', connected: true },
+      { id: 'nest', name: 'Thermostat', desc: 'Climate Control', icon: '🌡️', connected: true },
+      { id: 'hue', name: 'Philips Hue', desc: 'Smart Lighting', icon: '🟡', connected: false },
+      { id: 'roomba', name: 'iRobot Roomba', desc: 'Robot Vacuum', icon: '🤖', connected: false },
+      { id: 'august', name: 'August Lock', desc: 'Smart Locks', icon: '🔑', connected: false },
+      { id: 'wyze', name: 'Wyze', desc: 'Cameras & Sensors', icon: '👁️', connected: false },
+    ];
+
+    // ==========================================
+    // RENDER FUNCTIONS
+    // ==========================================
+    function renderCameras() {
+      const grid = document.getElementById('cameraGrid');
+      grid.innerHTML = cameras.map(cam => `
+        <div class="camera-card" onclick="expandCamera('${cam.id}')">
+          <div class="camera-feed">
+            ${cam.online && cam.recording ? '<div class="camera-live-badge">● LIVE</div>' : ''}
+            <div class="camera-feed-placeholder">
+              <span>📹</span>
+              <span>${cam.online ? 'Tap to view' : 'Offline'}</span>
+            </div>
+          </div>
+          <div class="camera-info">
+            <div>
+              <div class="camera-name">${cam.name}</div>
+              <div class="camera-meta">${cam.location}</div>
+            </div>
+            <div class="device-status ${cam.online ? 'online' : 'offline'}">${cam.online ? '● Online' : '● Offline'}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLights() {
+      const grid = document.getElementById('lightsGrid');
+      grid.innerHTML = lights.map(light => `
+        <div class="device-card ${light.on ? 'active' : ''}" id="light-${light.id}">
+          <button class="device-toggle ${light.on ? 'on' : ''}" onclick="event.stopPropagation(); toggleLight('${light.id}')"></button>
+          <div class="device-icon">💡</div>
+          <div class="device-name">${light.name}</div>
+          <div class="device-status ${light.on ? 'online' : 'offline'}">${light.on ? 'On' : 'Off'}</div>
+          ${light.on ? `
+            <div class="slider-container">
+              <div class="slider-row">
+                <input type="range" class="slider" min="1" max="100" value="${light.brightness}"
+                  oninput="setLightBrightness('${light.id}', this.value)" onclick="event.stopPropagation()">
+                <span class="slider-value">${light.brightness}%</span>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `).join('') + `
+        <div class="add-device-card" onclick="openAddDevice()">
+          <div class="add-icon">+</div>
+          <div class="add-text">Add Light</div>
+        </div>
+      `;
+    }
+
+    function renderSpeakers() {
+      const grid = document.getElementById('speakersGrid');
+      grid.innerHTML = speakers.map(spk => `
+        <div class="device-card ${spk.playing ? 'active' : ''}" id="speaker-${spk.id}">
+          <div class="device-icon">🔊</div>
+          <div class="device-name">${spk.name}</div>
+          <div class="device-status ${spk.playing ? 'online' : 'offline'}">${spk.playing ? 'Playing' : 'Idle'}</div>
+          ${spk.playing ? `<div class="now-playing">♪ ${spk.track}</div>` : ''}
+          <div class="speaker-controls">
+            <button class="speaker-btn" onclick="event.stopPropagation()">⏮</button>
+            <button class="speaker-btn play" onclick="event.stopPropagation(); toggleSpeaker('${spk.id}')">${spk.playing ? '⏸' : '▶'}</button>
+            <button class="speaker-btn" onclick="event.stopPropagation()">⏭</button>
+          </div>
+          <div class="slider-container">
+            <div class="slider-row">
+              <span style="font-size: 12px;">🔈</span>
+              <input type="range" class="slider" min="0" max="100" value="${spk.volume}"
+                oninput="setSpeakerVolume('${spk.id}', this.value)" onclick="event.stopPropagation()">
+              <span class="slider-value">${spk.volume}%</span>
+            </div>
+          </div>
+        </div>
+      `).join('') + `
+        <div class="add-device-card" onclick="openAddDevice()">
+          <div class="add-icon">+</div>
+          <div class="add-text">Add Speaker</div>
+        </div>
+      `;
+    }
+
+    function renderAppleTvs() {
+      const grid = document.getElementById('appleTvGrid');
+      grid.innerHTML = appleTvs.map(tv => `
+        <div class="device-card ${tv.on ? 'active' : ''}">
+          <button class="device-toggle ${tv.on ? 'on' : ''}" onclick="event.stopPropagation(); toggleAppleTv('${tv.id}')"></button>
+          <div class="device-icon">📺</div>
+          <div class="device-name">${tv.name}</div>
+          <div class="device-status ${tv.on ? 'online' : 'offline'}">${tv.on ? tv.app || 'On' : 'Off'}</div>
+          ${tv.on ? `<div class="now-playing">${tv.app} - ${tv.content}</div>` : ''}
+        </div>
+      `).join('') + `
+        <div class="add-device-card" onclick="openAddDevice()">
+          <div class="add-icon">+</div>
+          <div class="add-text">Add Apple TV</div>
+        </div>
+      `;
+    }
+
+    function renderIntegrations() {
+      const list = document.getElementById('integrationList');
+      list.innerHTML = integrations.map(int => `
+        <div class="integration-item" onclick="toggleIntegration('${int.id}')">
+          <span class="integration-icon">${int.icon}</span>
+          <div class="integration-info">
+            <div class="integration-name">${int.name}</div>
+            <div class="integration-desc">${int.desc}</div>
+          </div>
+          <span class="integration-status ${int.connected ? 'connected' : 'available'}">
+            ${int.connected ? '✓ Connected' : '+ Connect'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // INTERACTION HANDLERS
+    // ==========================================
+    function handleLogin() {
+      const user = document.getElementById('loginUser').value;
+      const pass = document.getElementById('loginPass').value;
+      if (user && pass) {
+        // In production: API call to auth endpoint
+        state.authenticated = true;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.add('active');
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    }
+
+    function handleBiometric() {
+      // In production: WebAuthn API call
+      state.authenticated = true;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.add('active');
+    }
+
+    function handleLogout() {
+      state.authenticated = false;
+      document.getElementById('mainApp').classList.remove('active');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+    }
+
+    function toggleLight(id) {
+      const light = lights.find(l => l.id === id);
+      if (light) {
+        light.on = !light.on;
+        light.brightness = light.on ? 80 : 0;
+        renderLights();
+      }
+    }
+
+    function setLightBrightness(id, val) {
+      const light = lights.find(l => l.id === id);
+      if (light) {
+        light.brightness = parseInt(val);
+        const card = document.getElementById(`light-${id}`);
+        const valSpan = card.querySelector('.slider-value');
+        if (valSpan) valSpan.textContent = val + '%';
+      }
+    }
+
+    function toggleSpeaker(id) {
+      const spk = speakers.find(s => s.id === id);
+      if (spk) {
+        spk.playing = !spk.playing;
+        renderSpeakers();
+      }
+    }
+
+    function setSpeakerVolume(id, val) {
+      const spk = speakers.find(s => s.id === id);
+      if (spk) {
+        spk.volume = parseInt(val);
+        const card = document.getElementById(`speaker-${id}`);
+        const valSpan = card.querySelector('.slider-value');
+        if (valSpan) valSpan.textContent = val + '%';
+      }
+    }
+
+    function toggleAppleTv(id) {
+      const tv = appleTvs.find(t => t.id === id);
+      if (tv) {
+        tv.on = !tv.on;
+        renderAppleTvs();
+      }
+    }
+
+    function toggleAllLights() {
+      const anyOn = lights.some(l => l.on);
+      lights.forEach(l => { l.on = !anyOn; l.brightness = anyOn ? 0 : 80; });
+      renderLights();
+    }
+
+    function adjustTemp(delta, zone) {
+      state.thermoTarget += delta;
+      document.getElementById('thermoTarget').textContent = state.thermoTarget;
+      document.getElementById('thermoTargetDisplay').textContent = state.thermoTarget + '°';
+    }
+
+    function setThermoMode(el) {
+      el.parentElement.querySelectorAll('.thermo-mode').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function setAlarm(mode) {
+      const el = document.getElementById('alarmState');
+      state.alarmMode = mode;
+      if (mode === 'disarm') {
+        el.textContent = 'Disarmed';
+        el.className = 'alarm-state disarmed';
+      } else if (mode === 'panic') {
+        el.textContent = '🚨 PANIC';
+        el.className = 'alarm-state armed';
+      } else {
+        el.textContent = 'Armed - ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+        el.className = 'alarm-state armed';
+      }
+    }
+
+    function activateScene(el, scene) {
+      document.querySelectorAll('.scene-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      state.activeScene = scene;
+
+      // Scene automation examples
+      if (scene === 'goodnight') {
+        lights.forEach(l => { l.on = false; l.brightness = 0; });
+        setAlarm('home');
+      } else if (scene === 'morning') {
+        lights.find(l => l.name === 'Kitchen').on = true;
+        lights.find(l => l.name === 'Kitchen').brightness = 100;
+      } else if (scene === 'movie') {
+        lights.forEach(l => { l.on = false; l.brightness = 0; });
+        const living = lights.find(l => l.name === 'Living Room');
+        living.on = true; living.brightness = 15;
+      }
+      renderLights();
+    }
+
+    function expandCamera(id) {
+      // In production: open full-screen live view
+      alert('Camera live view would open here.\nIn production this streams from Ring API.');
+    }
+
+    function viewAlarmLog() {
+      alert('Alarm history log would open here.\nIn production this pulls from Bay Alarm API.');
+    }
+
+    function openAddDevice() {
+      renderIntegrations();
+      document.getElementById('addDeviceModal').classList.add('active');
+    }
+
+    function openSettings() {
+      document.getElementById('settingsModal').classList.add('active');
+    }
+
+    function openSceneEditor() {
+      alert('Scene editor would open here.\nCreate custom scenes with device groupings and automation rules.');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function toggleIntegration(id) {
+      const int = integrations.find(i => i.id === id);
+      if (int && !int.connected) {
+        // In production: OAuth flow / API key entry
+        int.connected = true;
+        renderIntegrations();
+      }
+    }
+
+    function switchTab(el, tab) {
+      document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      // In production: filter visible sections
+    }
+
+    // Close modals on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.classList.remove('active');
+      });
+    });
+
+    // Enter key on login
+    document.getElementById('loginPass').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    // ==========================================
+    // INITIALIZE
+    // ==========================================
+    renderCameras();
+    renderLights();
+    renderSpeakers();
+    renderAppleTvs();
+
+    // Register Service Worker for PWA install
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => console.log('SW registered:', reg.scope))
+        .catch((err) => console.log('SW registration failed:', err));
+    }
+
+    // PWA Install prompt handler
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Show install button in topbar
+      const installBtn = document.createElement('button');
+      installBtn.className = 'topbar-btn';
+      installBtn.title = 'Install App';
+      installBtn.textContent = '📲';
+      installBtn.onclick = async () => {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBtn.remove();
+        deferredPrompt = null;
+      };
+      document.querySelector('.topbar-right').prepend(installBtn);
+    });
+  </script>
+</body>
+</html>
