@@ -10,7 +10,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
+    /* Lucide icon sizing helpers */
+    .icon { display: inline-flex; align-items: center; justify-content: center; }
+    .icon svg { stroke-width: 1.5; }
+    .icon-sm svg { width: 16px; height: 16px; }
+    .icon-md svg { width: 24px; height: 24px; }
+    .icon-lg svg { width: 32px; height: 32px; }
+    .icon-xl svg { width: 48px; height: 48px; }
+    .scene-icon .icon svg { width: 28px; height: 28px; }
+    .device-icon .icon svg { width: 32px; height: 32px; }
+    .baby-icon .icon svg { width: 28px; height: 28px; }
+    .network-icon .icon svg { width: 20px; height: 20px; }
+    .integration-icon .icon svg { width: 24px; height: 24px; }
+    .section-title .icon svg { width: 20px; height: 20px; }
+    .bottom-nav-item .icon svg { width: 20px; height: 20px; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
       --bg-primary: #000000;
@@ -401,7 +416,7 @@
 <body>
   <!-- LOGIN SCREEN -->
   <div class="login-screen" id="loginScreen">
-    <div class="login-logo">🇬🇷</div>
+    <div class="login-logo"><span class="icon icon-xl"><i data-lucide="command"></i></span></div>
     <div class="login-title">LERIOS COMMAND CENTER</div>
     <div class="login-subtitle">Unified Smart Home Control</div>
     <div class="login-box">
@@ -409,7 +424,7 @@
       <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
       <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
       <button class="login-btn" onclick="handleLogin()">Sign In</button>
-      <button class="biometric-btn" onclick="handleBiometric()">🔐 Sign in with Face ID / Touch ID</button>
+      <button class="biometric-btn" onclick="handleBiometric()"><span class="icon icon-sm"><i data-lucide="scan-face"></i></span> Sign in with Face ID / Touch ID</button>
     </div>
   </div>
 
@@ -418,7 +433,7 @@
     <!-- TOP BAR -->
     <div class="topbar">
       <div class="topbar-left">
-        <span class="topbar-logo">🇬🇷</span>
+        <span class="topbar-logo"><span class="icon icon-md"><i data-lucide="command"></i></span></span>
         <span class="topbar-title">LERIOS COMMAND CENTER</span>
       </div>
       <div class="topbar-right">
@@ -453,32 +468,32 @@
       <!-- SCENES -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">⚡ Quick Scenes</div>
+          <div class="section-title"><span class="icon"><i data-lucide="zap"></i></span> Quick Scenes</div>
           <button class="section-action" onclick="openSceneEditor()">Edit</button>
         </div>
         <div class="scene-grid">
           <div class="scene-card active" onclick="activateScene(this, 'goodnight')">
-            <div class="scene-icon">🌙</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="moon"></i></span></div>
             <div class="scene-name">Good Night</div>
           </div>
           <div class="scene-card" onclick="activateScene(this, 'morning')">
-            <div class="scene-icon">☀️</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="sun"></i></span></div>
             <div class="scene-name">Good Morning</div>
           </div>
           <div class="scene-card" onclick="activateScene(this, 'away')">
-            <div class="scene-icon">🏃</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="door-open"></i></span></div>
             <div class="scene-name">Away</div>
           </div>
           <div class="scene-card" onclick="activateScene(this, 'movie')">
-            <div class="scene-icon">🎬</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="clapperboard"></i></span></div>
             <div class="scene-name">Movie Night</div>
           </div>
           <div class="scene-card" onclick="activateScene(this, 'party')">
-            <div class="scene-icon">🎉</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="party-popper"></i></span></div>
             <div class="scene-name">Party</div>
           </div>
           <div class="scene-card" onclick="activateScene(this, 'focus')">
-            <div class="scene-icon">🧘</div>
+            <div class="scene-icon"><span class="icon"><i data-lucide="brain"></i></span></div>
             <div class="scene-name">Focus</div>
           </div>
         </div>
@@ -487,7 +502,7 @@
       <!-- CAMERAS (Ring) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">📹 Cameras <span class="section-badge">Ring</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="video"></i></span> Cameras <span class="section-badge">Ring</span></div>
           <button class="section-action">View All</button>
         </div>
         <div class="camera-grid" id="cameraGrid">
@@ -498,7 +513,7 @@
       <!-- LIGHTS (Lutron) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">💡 Lights <span class="section-badge">Lutron</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="lightbulb"></i></span> Lights <span class="section-badge">Lutron</span></div>
           <button class="section-action" onclick="toggleAllLights()">All Off</button>
         </div>
         <div class="device-grid" id="lightsGrid">
@@ -509,7 +524,7 @@
       <!-- SPEAKERS (Sonos) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">🔊 Speakers <span class="section-badge">Sonos</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="speaker"></i></span> Speakers <span class="section-badge">Sonos</span></div>
           <button class="section-action">Group All</button>
         </div>
         <div class="device-grid" id="speakersGrid">
@@ -520,7 +535,7 @@
       <!-- APPLE TV -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">📺 Apple TV</div>
+          <div class="section-title"><span class="icon"><i data-lucide="tv"></i></span> Apple TV</div>
         </div>
         <div class="device-grid" id="appleTvGrid">
           <!-- Populated by JS -->
@@ -530,7 +545,7 @@
       <!-- THERMOSTAT -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">🌡️ Climate</div>
+          <div class="section-title"><span class="icon"><i data-lucide="thermometer"></i></span> Climate</div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
           <div class="thermo-card" id="thermoMain">
@@ -572,11 +587,11 @@
       <!-- BABY MONITOR (Nanit) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">👶 Baby Monitor <span class="section-badge">Nanit</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="baby"></i></span> Baby Monitor <span class="section-badge">Nanit</span></div>
         </div>
         <div class="baby-card">
           <div class="baby-header">
-            <div class="baby-icon">👶</div>
+            <div class="baby-icon"><span class="icon"><i data-lucide="baby"></i></span></div>
             <div>
               <div class="baby-name">Nursery Camera</div>
               <div class="baby-status-text">● Sleeping Peacefully</div>
@@ -585,7 +600,7 @@
           <div class="camera-feed" style="border-radius: var(--radius-sm); margin-bottom: 14px;">
             <div class="camera-live-badge">● LIVE</div>
             <div class="camera-feed-placeholder">
-              <span>👶</span>
+              <span class="icon"><i data-lucide="baby"></i></span>
               <span>Nanit Stream</span>
             </div>
           </div>
@@ -609,19 +624,19 @@
       <!-- ALARM (Bay Alarm) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">🔒 Security <span class="section-badge">Bay Alarm</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="shield"></i></span> Security <span class="section-badge">Bay Alarm</span></div>
         </div>
         <div class="alarm-panel">
           <div class="alarm-status-display">
             <div class="alarm-state disarmed" id="alarmState">Disarmed</div>
           </div>
           <div class="alarm-buttons">
-            <button class="alarm-btn" onclick="setAlarm('away')">🛡️<br>Arm Away</button>
-            <button class="alarm-btn" onclick="setAlarm('home')">🏠<br>Arm Home</button>
-            <button class="alarm-btn" onclick="setAlarm('night')">🌙<br>Arm Night</button>
-            <button class="alarm-btn danger" onclick="setAlarm('disarm')">🔓<br>Disarm</button>
-            <button class="alarm-btn" onclick="setAlarm('panic')">🚨<br>Panic</button>
-            <button class="alarm-btn" onclick="viewAlarmLog()">📋<br>History</button>
+            <button class="alarm-btn" onclick="setAlarm('away')"><span class="icon"><i data-lucide="shield-check"></i></span><br>Arm Away</button>
+            <button class="alarm-btn" onclick="setAlarm('home')"><span class="icon"><i data-lucide="house"></i></span><br>Arm Home</button>
+            <button class="alarm-btn" onclick="setAlarm('night')"><span class="icon"><i data-lucide="moon"></i></span><br>Arm Night</button>
+            <button class="alarm-btn danger" onclick="setAlarm('disarm')"><span class="icon"><i data-lucide="lock-open"></i></span><br>Disarm</button>
+            <button class="alarm-btn" onclick="setAlarm('panic')"><span class="icon"><i data-lucide="siren"></i></span><br>Panic</button>
+            <button class="alarm-btn" onclick="viewAlarmLog()"><span class="icon"><i data-lucide="clipboard-list"></i></span><br>History</button>
           </div>
         </div>
       </div>
@@ -629,12 +644,12 @@
       <!-- NETWORK (Google Home / Mesh) -->
       <div class="section">
         <div class="section-header">
-          <div class="section-title">🌐 Network <span class="section-badge">Google</span></div>
+          <div class="section-title"><span class="icon"><i data-lucide="wifi"></i></span> Network <span class="section-badge">Google</span></div>
         </div>
         <div class="network-grid">
           <div class="network-card">
             <div class="network-card-header">
-              <span class="network-icon">📡</span>
+              <span class="network-icon"><span class="icon"><i data-lucide="router"></i></span></span>
               <span class="network-name">Living Room Hub</span>
             </div>
             <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
@@ -643,7 +658,7 @@
           </div>
           <div class="network-card">
             <div class="network-card-header">
-              <span class="network-icon">📡</span>
+              <span class="network-icon"><span class="icon"><i data-lucide="router"></i></span></span>
               <span class="network-name">Office Point</span>
             </div>
             <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
@@ -652,7 +667,7 @@
           </div>
           <div class="network-card">
             <div class="network-card-header">
-              <span class="network-icon">📡</span>
+              <span class="network-icon"><span class="icon"><i data-lucide="router"></i></span></span>
               <span class="network-name">Nursery Point</span>
             </div>
             <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--success)">Online</span></div>
@@ -661,7 +676,7 @@
           </div>
           <div class="network-card">
             <div class="network-card-header">
-              <span class="network-icon">📡</span>
+              <span class="network-icon"><span class="icon"><i data-lucide="router"></i></span></span>
               <span class="network-name">Garage Point</span>
             </div>
             <div class="network-stat"><span class="network-stat-label">Status</span><span style="color: var(--warning)">Weak Signal</span></div>
@@ -676,16 +691,16 @@
     <div class="bottom-nav">
       <div class="bottom-nav-items">
         <button class="bottom-nav-item active" onclick="switchTab(this, 'home')">
-          <span>🇬🇷</span> Home
+          <span class="icon"><i data-lucide="house"></i></span> Home
         </button>
         <button class="bottom-nav-item" onclick="switchTab(this, 'cameras')">
-          <span>📹</span> Cameras
+          <span class="icon"><i data-lucide="video"></i></span> Cameras
         </button>
         <button class="bottom-nav-item" onclick="switchTab(this, 'controls')">
-          <span>💡</span> Controls
+          <span class="icon"><i data-lucide="lightbulb"></i></span> Controls
         </button>
         <button class="bottom-nav-item" onclick="switchTab(this, 'security')">
-          <span>🔒</span> Security
+          <span class="icon"><i data-lucide="shield"></i></span> Security
         </button>
       </div>
     </div>
@@ -711,35 +726,35 @@
       <p>Manage your Lerios Command Center preferences</p>
       <div class="integration-list">
         <div class="integration-item">
-          <span class="integration-icon">👤</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="user"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">User Management</div>
             <div class="integration-desc">Add users, manage permissions & roles</div>
           </div>
         </div>
         <div class="integration-item">
-          <span class="integration-icon">🔔</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="bell"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">Notifications</div>
             <div class="integration-desc">Configure alerts & push notifications</div>
           </div>
         </div>
         <div class="integration-item">
-          <span class="integration-icon">🤖</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="workflow"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">Automations</div>
             <div class="integration-desc">Create rules & schedules for devices</div>
           </div>
         </div>
         <div class="integration-item">
-          <span class="integration-icon">🔐</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="lock"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">Security & Auth</div>
             <div class="integration-desc">Two-factor auth, session management</div>
           </div>
         </div>
         <div class="integration-item">
-          <span class="integration-icon">📊</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="bar-chart-3"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">Energy Reports</div>
             <div class="integration-desc">Usage history & cost analysis</div>
@@ -794,18 +809,18 @@
     ];
 
     const integrations = [
-      { id: 'ring', name: 'Ring', desc: 'Cameras & Doorbells', icon: '📹', connected: true },
-      { id: 'lutron', name: 'Lutron Caseta', desc: 'Smart Lighting', icon: '💡', connected: true },
-      { id: 'sonos', name: 'Sonos', desc: 'Speakers & Sound', icon: '🔊', connected: true },
-      { id: 'appletv', name: 'Apple TV', desc: 'Streaming & Media', icon: '📺', connected: true },
-      { id: 'nanit', name: 'Nanit', desc: 'Baby Monitor', icon: '👶', connected: true },
-      { id: 'bayalarm', name: 'Bay Alarm', desc: 'Security System', icon: '🔒', connected: true },
-      { id: 'google', name: 'Google Home', desc: 'Network & Mesh', icon: '🌐', connected: true },
-      { id: 'nest', name: 'Thermostat', desc: 'Climate Control', icon: '🌡️', connected: true },
-      { id: 'hue', name: 'Philips Hue', desc: 'Smart Lighting', icon: '🟡', connected: false },
-      { id: 'roomba', name: 'iRobot Roomba', desc: 'Robot Vacuum', icon: '🤖', connected: false },
-      { id: 'august', name: 'August Lock', desc: 'Smart Locks', icon: '🔑', connected: false },
-      { id: 'wyze', name: 'Wyze', desc: 'Cameras & Sensors', icon: '👁️', connected: false },
+      { id: 'ring', name: 'Ring', desc: 'Cameras & Doorbells', icon: 'video', connected: true },
+      { id: 'lutron', name: 'Lutron Caseta', desc: 'Smart Lighting', icon: 'lightbulb', connected: true },
+      { id: 'sonos', name: 'Sonos', desc: 'Speakers & Sound', icon: 'speaker', connected: true },
+      { id: 'appletv', name: 'Apple TV', desc: 'Streaming & Media', icon: 'tv', connected: true },
+      { id: 'nanit', name: 'Nanit', desc: 'Baby Monitor', icon: 'baby', connected: true },
+      { id: 'bayalarm', name: 'Bay Alarm', desc: 'Security System', icon: 'shield', connected: true },
+      { id: 'google', name: 'Google Home', desc: 'Network & Mesh', icon: 'wifi', connected: true },
+      { id: 'nest', name: 'Thermostat', desc: 'Climate Control', icon: 'thermometer', connected: true },
+      { id: 'hue', name: 'Philips Hue', desc: 'Smart Lighting', icon: 'lamp', connected: false },
+      { id: 'roomba', name: 'iRobot Roomba', desc: 'Robot Vacuum', icon: 'bot', connected: false },
+      { id: 'august', name: 'August Lock', desc: 'Smart Locks', icon: 'key-round', connected: false },
+      { id: 'wyze', name: 'Wyze', desc: 'Cameras & Sensors', icon: 'eye', connected: false },
     ];
 
     // ==========================================
@@ -818,7 +833,7 @@
           <div class="camera-feed">
             ${cam.online && cam.recording ? '<div class="camera-live-badge">● LIVE</div>' : ''}
             <div class="camera-feed-placeholder">
-              <span>📹</span>
+              <span class="icon icon-lg"><i data-lucide="video"></i></span>
               <span>${cam.online ? 'Tap to view' : 'Offline'}</span>
             </div>
           </div>
@@ -831,6 +846,7 @@
           </div>
         </div>
       `).join('');
+      lucide.createIcons();
     }
 
     function renderLights() {
@@ -838,7 +854,7 @@
       grid.innerHTML = lights.map(light => `
         <div class="device-card ${light.on ? 'active' : ''}" id="light-${light.id}">
           <button class="device-toggle ${light.on ? 'on' : ''}" onclick="event.stopPropagation(); toggleLight('${light.id}')"></button>
-          <div class="device-icon">💡</div>
+          <div class="device-icon"><span class="icon"><i data-lucide="lightbulb"></i></span></div>
           <div class="device-name">${light.name}</div>
           <div class="device-status ${light.on ? 'online' : 'offline'}">${light.on ? 'On' : 'Off'}</div>
           ${light.on ? `
@@ -857,24 +873,25 @@
           <div class="add-text">Add Light</div>
         </div>
       `;
+      lucide.createIcons();
     }
 
     function renderSpeakers() {
       const grid = document.getElementById('speakersGrid');
       grid.innerHTML = speakers.map(spk => `
         <div class="device-card ${spk.playing ? 'active' : ''}" id="speaker-${spk.id}">
-          <div class="device-icon">🔊</div>
+          <div class="device-icon"><span class="icon"><i data-lucide="speaker"></i></span></div>
           <div class="device-name">${spk.name}</div>
           <div class="device-status ${spk.playing ? 'online' : 'offline'}">${spk.playing ? 'Playing' : 'Idle'}</div>
           ${spk.playing ? `<div class="now-playing">♪ ${spk.track}</div>` : ''}
           <div class="speaker-controls">
-            <button class="speaker-btn" onclick="event.stopPropagation()">⏮</button>
-            <button class="speaker-btn play" onclick="event.stopPropagation(); toggleSpeaker('${spk.id}')">${spk.playing ? '⏸' : '▶'}</button>
-            <button class="speaker-btn" onclick="event.stopPropagation()">⏭</button>
+            <button class="speaker-btn" onclick="event.stopPropagation()"><span class="icon icon-sm"><i data-lucide="skip-back"></i></span></button>
+            <button class="speaker-btn play" onclick="event.stopPropagation(); toggleSpeaker('${spk.id}')"><span class="icon icon-sm"><i data-lucide="${spk.playing ? 'pause' : 'play'}"></i></span></button>
+            <button class="speaker-btn" onclick="event.stopPropagation()"><span class="icon icon-sm"><i data-lucide="skip-forward"></i></span></button>
           </div>
           <div class="slider-container">
             <div class="slider-row">
-              <span style="font-size: 12px;">🔈</span>
+              <span class="icon icon-sm"><i data-lucide="volume-1"></i></span>
               <input type="range" class="slider" min="0" max="100" value="${spk.volume}"
                 oninput="setSpeakerVolume('${spk.id}', this.value)" onclick="event.stopPropagation()">
               <span class="slider-value">${spk.volume}%</span>
@@ -887,6 +904,7 @@
           <div class="add-text">Add Speaker</div>
         </div>
       `;
+      lucide.createIcons();
     }
 
     function renderAppleTvs() {
@@ -894,7 +912,7 @@
       grid.innerHTML = appleTvs.map(tv => `
         <div class="device-card ${tv.on ? 'active' : ''}">
           <button class="device-toggle ${tv.on ? 'on' : ''}" onclick="event.stopPropagation(); toggleAppleTv('${tv.id}')"></button>
-          <div class="device-icon">📺</div>
+          <div class="device-icon"><span class="icon"><i data-lucide="tv"></i></span></div>
           <div class="device-name">${tv.name}</div>
           <div class="device-status ${tv.on ? 'online' : 'offline'}">${tv.on ? tv.app || 'On' : 'Off'}</div>
           ${tv.on ? `<div class="now-playing">${tv.app} - ${tv.content}</div>` : ''}
@@ -905,13 +923,14 @@
           <div class="add-text">Add Apple TV</div>
         </div>
       `;
+      lucide.createIcons();
     }
 
     function renderIntegrations() {
       const list = document.getElementById('integrationList');
       list.innerHTML = integrations.map(int => `
         <div class="integration-item" onclick="toggleIntegration('${int.id}')">
-          <span class="integration-icon">${int.icon}</span>
+          <span class="integration-icon"><span class="icon"><i data-lucide="${int.icon}"></i></span></span>
           <div class="integration-info">
             <div class="integration-name">${int.name}</div>
             <div class="integration-desc">${int.desc}</div>
@@ -921,6 +940,7 @@
           </span>
         </div>
       `).join('');
+      lucide.createIcons();
     }
 
     // ==========================================
@@ -1023,7 +1043,8 @@
         el.textContent = 'Disarmed';
         el.className = 'alarm-state disarmed';
       } else if (mode === 'panic') {
-        el.textContent = '🚨 PANIC';
+        el.innerHTML = '<span class="icon icon-sm"><i data-lucide="siren"></i></span> PANIC';
+        lucide.createIcons();
         el.className = 'alarm-state armed';
       } else {
         el.textContent = 'Armed - ' + mode.charAt(0).toUpperCase() + mode.slice(1);
@@ -1111,6 +1132,7 @@
     renderLights();
     renderSpeakers();
     renderAppleTvs();
+    lucide.createIcons();
 
     // Register Service Worker for PWA install
     if ('serviceWorker' in navigator) {
@@ -1128,7 +1150,7 @@
       const installBtn = document.createElement('button');
       installBtn.className = 'topbar-btn';
       installBtn.title = 'Install App';
-      installBtn.textContent = '📲';
+      installBtn.innerHTML = '<span class="icon icon-sm"><i data-lucide="download"></i></span>';
       installBtn.onclick = async () => {
         deferredPrompt.prompt();
         const { outcome } = await deferredPrompt.userChoice;
@@ -1136,6 +1158,7 @@
         deferredPrompt = null;
       };
       document.querySelector('.topbar-right').prepend(installBtn);
+      lucide.createIcons();
     });
   </script>
 </body>
